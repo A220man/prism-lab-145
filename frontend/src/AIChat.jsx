@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 
 const API_BASE = 'http://localhost:8000/api'
 
-function AIChat({ onMessage }) {
+function AIChat({ onMessage, context }) {
   const [input, setInput] = useState('')
   const [history, setHistory] = useState([])
 
@@ -11,13 +11,15 @@ function AIChat({ onMessage }) {
     if (!trimmed) return
     
     setInput('')
+    // Build context-included message
+    const contextStr = context ? JSON.stringify(context) : ''
     setHistory(prev => [...prev, { role: 'user', content: trimmed }])
     
     try {
       const res = await fetch(`${API_BASE}/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed })
+        body: JSON.stringify({ message: trimmed, context: contextStr })
       })
       const data = await res.json()
       
