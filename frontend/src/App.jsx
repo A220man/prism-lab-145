@@ -10,6 +10,7 @@ function App() {
   const [healthError, setHealthError] = useState(null)
   const [aiChatOpen, setAiChatOpen] = useState(false)
   const [aiMessages, setAiMessages] = useState([])
+  const [tree, setTree] = useState(null)
 
   const fetchHealth = async () => {
     setLoadingHealth(true)
@@ -29,10 +30,11 @@ function App() {
     setAiMessages(prev => [...prev, { role: 'user', content: message }])
     
     try {
+      const contextJson = tree ? JSON.stringify(tree) : ''
       const res = await fetch('http://localhost:8000/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message })
+        body: JSON.stringify({ message, context: contextJson })
       })
       const data = await res.json()
       
@@ -49,6 +51,21 @@ function App() {
       fetchHealth()
     }
   }, [view])
+
+  // Fetch tree when file manager initializes
+  useEffect(() => {
+    const loadTree = async () => {
+      try {
+        const res = await fetch('http://localhost:8000/api/files')
+        if (!res.ok) throw new Error('Failed to load tree')
+        const data = await res.json()
+        setTree(data)
+      } catch (err) {
+        setTree(null)
+      }
+    }
+    loadTree()
+  }, [])
 
   return (
     <div style={{ minHeight: '100vh', fontFamily: 'system-ui', background: '#fafafa' }}>
@@ -105,7 +122,7 @@ function App() {
                 }}
               >&times;</button>
             </div>
-            <AIChat onMessage={handleAiSend} />
+            <AIChat onMessage={handleAiSend} context={tree} />
           </div>
         )}
       </main>
