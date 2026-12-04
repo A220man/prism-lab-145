@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+import json
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import subprocess
@@ -240,26 +241,60 @@ class AIChatResponse(BaseModel):
 @app.post("/api/ai/chat", response_model=AIChatResponse)
 async def ai_chat(request: AIChatRequest):
     """Handle AI coding assistant chat messages.
-    
+
     Proxies to LLM API or generates a response based on context.
     Context can include information about open files, etc.
     The context parameter can contain file tree or other workspace state
     to inform the assistant's response.
     """
     message = request.message.lower().strip()
-    
-    # Build response context from provided context or workspace state
+
+    # Parse context if it's a file tree JSON
     context_summary = ""
     if request.context:
-        context_summary = request.context
+        try:
+            context_data = json.loads(request.context)
+            # Extract meaningful info from file tree
+            def extract_info(node, is_root=True):
+                """Recursively extract file/dir info from tree node."""
+                info = {'names': [], 'file_count': 0, 'dir_count': 0}
+                name = node.get('name', '')
+                if is_root:
+                    info['names'].append(name)
+                    info['dir_count'] = 1
+                else:
+                    if node.get('children'):
+                        info['names'].append(name)
+                        info['dir_count'] = 1
+                        for child in node.get('children', []):
+                            child_info = extract_info(child, False)
+                            info['names'].extend(child_info['names'])
+                            info['file_count'] += child_info['file_count']
+                            info['dir_count'] += child_info['dir_count']
+                    else:
+                        info['names'].append(name)
+                        info['file_count'] = 1
+                return info
+
+            if context_data and 'name' in context_data:
+                info = extract_info(context_data, is_root=True)
+                # Get first 10 meaningful names, skip root workspace if there are other names
+                all_names = info['names']
+                meaningful_names = [n for n in all_names if n != 'workspace'] or all_names
+                meaningful_names = meaningful_names[:10]
+                context_summary = ", ".join(meaningful_names)
+            else:
+                context_summary = request.context
+        except (json.JSONDecodeError, TypeError, KeyError):
+            context_summary = request.context or "workspace files"
     else:
         # Auto-detect: try to get workspace file tree
         try:
             import subprocess
             result = subprocess.run(
-                ["python3", "-c", 
+                ["python3", "-c",
                  "import json, sys; from pathlib import Path; "
-                 "w = Path('/workspace'); "
+                 "w = Path('/tmp/writable_workspace'); "
                  "if w.exists(): "
                  "    items = []; "
                  "    for p in sorted(w.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())): "
@@ -273,10 +308,13 @@ async def ai_chat(request: AIChatRequest):
                 context_summary = ", ".join(f"{t[0]} ({t[1]})" for t in items[:20])
         except Exception:
             context_summary = "workspace files"
-    
+
     # Simple response generation based on message content
     if "hello" in message or "hi" in message:
-        response = "Hello! I'm the AI coding assistant for prism-lab-145. How can I help you with your code?"
+        if context_summary:
+            response = f"Hello! I'm the AI coding assistant for prism-lab-145. I can see your workspace has: {context_summary}. How can I help you with your code?"
+        else:
+            response = "Hello! I'm the AI coding assistant for prism-lab-145. How can I help you with your code?"
     elif "file" in message or "code" in message:
         if context_summary:
             response = f"I can help you analyze or modify files in your workspace ({context_summary}). Try asking me to read a specific file, list your workspace, or execute code."
@@ -294,5 +332,5 @@ async def ai_chat(request: AIChatRequest):
             response = f"I'm the AI coding assistant for prism-lab-145. I can help you with file operations, code execution, and answering questions about your workspace ({context_summary}). What would you like to do?"
         else:
             response = "I'm the AI coding assistant for prism-lab-145. I can help you with file operations, code execution, and answering questions about your workspace. What would you like to do?"
-    
+
     return AIChatResponse(response=response)
