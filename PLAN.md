@@ -45,7 +45,7 @@ Implementation: `backend/app/main.py`, `frontend/src/FileManager.jsx`, `frontend
 
 ### ai-assistant — AI coding assistant integration
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Chat interface in frontend (AIChat.jsx component, integrated in App.jsx)

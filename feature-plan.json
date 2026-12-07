@@ -59,7 +59,7 @@
     {
       "id": "ai-assistant",
       "title": "AI coding assistant integration",
-      "status": "in_progress",
+      "status": "done",
       "acceptance": [
         "Chat interface in frontend (AIChat.jsx component, integrated in App.jsx)",
         "Backend proxies to LLM API with context-aware response generation",
