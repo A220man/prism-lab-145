@@ -17,7 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 WORKSPACE_ROOT = Path(os.environ.get("WORKSPACE_ROOT", "/workspace"))
-WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
+try:
+    WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
+except OSError:
+    WORKSPACE_ROOT = Path("/tmp/prism_workspace")
+    WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
 
 
 class ExecuteRequest(BaseModel):
