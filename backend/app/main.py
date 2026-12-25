@@ -5,7 +5,7 @@ from pydantic import BaseModel
 import subprocess
 import os
 from pathlib import Path
-import shutil
+import tempfile
 
 app = FastAPI(title="prism-lab-145 API")
 
