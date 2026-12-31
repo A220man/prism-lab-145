@@ -64,3 +64,9 @@ def test_ai_chat_unknown():
     data = response.json()
     assert "response" in data
     assert len(data["response"]) > 0
+def test_execute_empty_code():
+    """Test that empty code returns 400."""
+    response = client.post("/api/execute", json={"code": "", "language": "python", "timeout": 10})
+    assert response.status_code == 400
+    data = response.json()
+    assert "Code cannot be empty" in data["detail"]

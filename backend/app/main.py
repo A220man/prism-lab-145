@@ -85,6 +85,9 @@ SUPPORTED_LANGUAGES = {
 
 
 def execute_code(code: str, language: str, timeout: int) -> ExecuteResponse:
+    if not code or not code.strip():
+        raise HTTPException(status_code=400, detail="Code cannot be empty")
+
     if language not in SUPPORTED_LANGUAGES:
         raise HTTPException(status_code=400, detail=f"Unsupported language: {language}")
 
